@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Puente - Escena 3D</title>
+
+  <style>
+    /* Quitamos márgenes para que el 3D ocupe toda la ventana */
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ff; font-family: system-ui, sans-serif; }
+    #app { position: fixed; inset: 0; }
+
+    /* Pantalla de carga (se ve mientras baja el .glb, que pesa ~21 MB) */
+    #carga {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: #1d2b24; color: #eaf5e4; transition: opacity .6s; z-index: 10;
+    }
+    #carga.oculta { opacity: 0; pointer-events: none; }
+    #carga.listo { background: rgba(16, 28, 23, 0.6); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); }
+
+    /* Pantalla de inicio (aparece cuando termina de cargar; main.js solo le conecta los botones) */
+    #inicio { display: none; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 16px; }
+    #carga.listo #inicio { display: flex; }
+    #inicio h1 { margin: 0; font-size: clamp(34px, 7vw, 56px); letter-spacing: .02em; }
+    #inicio p { margin: 0 0 8px; max-width: 440px; line-height: 1.5; opacity: .88; font-size: clamp(15px, 2.6vw, 18px); }
+    #inicio .fila { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    #inicio button { padding: 12px 26px; border: 0; border-radius: 99px; font-size: 17px; cursor: pointer; color: #fff; font-family: inherit; }
+    #btn-entrar { background: #2f9e4f; font-weight: 700; }
+    #btn-vr { background: #7a4be0; font-weight: 700; }
+    #btn-entrar-recorrido { background: #ffffff26; border: 1px solid #ffffff55 !important; }
+    #inicio .nota { font-size: 13px; opacity: .6; margin-top: 4px; }
+    #riel { width: min(320px, 70vw); height: 8px; background: #ffffff22; border-radius: 99px; overflow: hidden; }
+    #barra { width: 0%; height: 100%; background: #9be37a; transition: width .2s; }
+
+    /* Ayuda abajo a la izquierda (el botón ENTER VR queda abajo al centro) */
+    #ayuda {
+      position: fixed; left: 14px; bottom: 14px; max-width: 60vw;
+      padding: 6px 14px; border-radius: 99px; background: #0007; color: #fff; font-size: 13px;
+    }
+
+    /* Botones de modo, arriba a la izquierda */
+    #modos { position: fixed; top: 14px; left: 14px; display: flex; gap: 8px; z-index: 5; }
+    #modos button {
+      padding: 8px 14px; border: 0; border-radius: 99px; cursor: pointer;
+      background: #0007; color: #fff; font-size: 14px;
+    }
+    #modos button.activo { background: #2f9e4f; }
+
+    /* Momento del día, arriba a la derecha */
+    #momentos { position: fixed; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 5; }
+    #momentos button {
+      padding: 8px 14px; border: 0; border-radius: 99px; cursor: pointer;
+      background: #0007; color: #fff; font-size: 14px;
+    }
+    #momentos button.activo { background: #d98a1f; }
+    @media (max-width: 640px) { #momentos button { padding: 8px 10px; } #modos button { padding: 8px 10px; } }
+  </style>
+
+  <!-- IMPORT MAP: le dice al navegador de dónde bajar Three.js.
+       Así en main.js podemos escribir simplemente  import ... from 'three'  -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="carga">
+    <div id="texto">Cargando escena…</div>
+    <div id="riel"><div id="barra"></div></div>
+
+    <!-- Pantalla de inicio: edita aquí el título y los textos -->
+    <div id="inicio">
+      <h1>Puente</h1>
+      <p>Una escena 3D con cascada, río y bosque, de día, de tarde y de noche.<br>Ponte audífonos para escuchar el ambiente.</p>
+      <div class="fila">
+        <button id="btn-vr" style="display:none">Entrar en VR (gafas)</button>
+        <button id="btn-entrar">Entrar</button>
+        <button id="btn-entrar-recorrido">Empezar el recorrido</button>
+      </div>
+      <div id="aviso-vr" class="nota" style="max-width:460px;opacity:.85"></div>
+      <div class="nota">Enter = entrar · R = recorrido · M = silencio · G = bruma</div>
+    </div>
+  </div>
+
+  <div id="modos">
+    <button id="btn-orbita" class="activo"> Vista libre</button>
+    <button id="btn-caminar"> Caminar (C)</button>
+  </div>
+
+  <div id="momentos">
+    <button id="btn-dia" class="activo"> Día (1)</button>
+    <button id="btn-tarde"> Tarde (2)</button>
+    <button id="btn-noche"> Noche (3)</button>
+    <button id="btn-auto" title="Ciclo automático (T)"></button>
+  </div>
+
+  <div id="ayuda">Arrastra para girar · Rueda para acercar · Clic derecho para mover</div>
+
+  <!-- Nuestro código. type="module" es necesario para poder usar "import". -->
+  <script type="module" src="main.js"></script>
+
+  <!-- Aviso de emergencia: si main.js no logra arrancar en 6 segundos, mostramos por qué. -->
+  <script>
+    setTimeout(function () {
+      if (window.__arranco) return;
+      var t = document.getElementById('texto');
+      var enArchivo = location.protocol === 'file:';
+      t.innerHTML = enArchivo
+        ? '<b>Abriste el archivo con doble clic.</b><br>Cierra esto, abre VS Code y haz clic derecho en index.html → "Open with Live Server".'
+        : '<b>No arrancó el código.</b><br>Revisa que tengas internet (se baja Three.js), que no haya un bloqueador de anuncios,<br>y que main.js esté en la misma carpeta. Presiona F12 → Console para ver el error en rojo.';
+    }, 6000);
+  </script>
+</body>
+</html>
